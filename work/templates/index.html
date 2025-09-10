@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAIXA | Seleção de Sistema</title>
+    <style>
+        /* --- Paleta de Cores da Marca Caixa --- */
+        :root {
+            --caixa-azul-principal: #005CA9;
+            --caixa-azul-escuro: #004b8a;
+            --caixa-laranja-destaque: #F7941D;
+            --texto-principal: #2d3748;
+            --texto-secundario: #6c757d;
+            --fundo-pagina: #f0f4f8; /* Um cinza levemente azulado */
+            --fundo-card: #ffffff;
+            --sombra-card: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+            --sombra-card-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* --- Estilos gerais e reset --- */
+        body {
+            background-color: var(--fundo-pagina);
+            font-family: "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            margin: 0;
+            color: var(--texto-principal);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* --- Cabeçalho Superior Fixo --- */
+        .top-bar {
+            background-color: var(--caixa-azul-principal);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .top-bar-logo {
+            font-weight: bold;
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+        }
+        
+        /* --- Container principal --- */
+        .container {
+            max-width: 1100px; /* Largura máxima para melhor leitura */
+            margin: 0 auto; /* Centraliza o container */
+            padding: 2.5rem 1.5rem;
+        }
+
+        /* --- Cabeçalho da Página --- */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem; /* text-4xl */
+            font-weight: 700;
+            color: var(--caixa-azul-escuro);
+        }
+
+        .header p {
+            color: var(--texto-secundario);
+            margin-top: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        /* --- Barra de Pesquisa --- */
+        .search-container {
+            margin: 2rem auto; /* Aumenta margem superior e inferior */
+            max-width: 600px; /* Largura máxima */
+        }
+
+        #search-bar {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            font-size: 1rem;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            box-sizing: border-box; /* Garante que padding não afete a largura total */
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #search-bar:focus {
+            outline: none;
+            border-color: var(--caixa-azul-principal);
+            box-shadow: 0 0 0 3px rgba(0, 92, 169, 0.2);
+        }
+        
+        /* --- Grid dos cartões --- */
+        .grid-container {
+            display: grid;
+            gap: 1.75rem; /* Espaçamento aumentado */
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* Grid responsivo e fluido */
+        }
+        
+        /* --- Estilo dos cartões --- */
+        .card {
+            background-color: var(--fundo-card);
+            border-radius: 8px; /* Bordas menos arredondadas, mais corporativo */
+            box-shadow: var(--sombra-card);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden; /* Garante que a borda superior fique contida */
+            border-top: 4px solid var(--caixa-azul-principal); /* Destaque azul da CAIXA */
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Centraliza o conteúdo verticalmente */
+            min-height: 120px; /* Altura mínima para alinhamento */
+        }
+
+        .card:hover {
+            box-shadow: var(--sombra-card-hover);
+            transform: translateY(-5px);
+            border-top-color: var(--caixa-laranja-destaque); /* Muda a cor da borda no hover */
+        }
+
+        .card-title {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600;
+            color: var(--caixa-azul-escuro);
+            margin: 0;
+        }
+
+        .card-subtitle {
+            font-size: 0.9rem; /* text-sm */
+            color: var(--texto-secundario);
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="top-bar-logo">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Caixa" style="height: 30px; vertical-align: middle; margin-right: 10px;">
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="header">
+            <h1>Painel de Sistemas</h1>
+            <div class="search-container">
+                <input type="text" id="search-bar" onkeyup="filterSystems()" placeholder="Pesquisar por sigla ou nome do sistema...">
+            </div>
+        </div>
+        
+        <div class="grid-container">
+            
+            {% for system_key, system_info in systems.items() %}
+            
+            <a href="#" class="card">
+                <span class="card-title">{{ system_key }}</span>
+                <p class="card-subtitle">{{ system_info.nome_completo }}</p>
+            </a>
+
+            {% endfor %}
+
+        </div>
+    </main>
+
+    <script>
+        function filterSystems() {
+            // 1. Pega o texto digitado na barra de pesquisa e converte para maiúsculas
+            const filter = document.getElementById('search-bar').value.toUpperCase();
+            
+            // 2. Pega o container onde estão todos os cards
+            const grid = document.querySelector('.grid-container');
+            
+            // 3. Pega todos os cards individualmente
+            const cards = grid.getElementsByClassName('card');
+
+            // 4. Loop para verificar cada card
+            for (let i = 0; i < cards.length; i++) {
+                const card = cards[i];
+                const title = card.querySelector('.card-title');
+                const subtitle = card.querySelector('.card-subtitle');
+                
+                // Pega o texto do título e do subtítulo do card
+                const textContent = (title.textContent || title.innerText) + " " + (subtitle.textContent || subtitle.innerText);
+
+                // 5. Compara o texto do card com o texto da pesquisa
+                if (textContent.toUpperCase().indexOf(filter) > -1) {
+                    // Se o texto pesquisado for encontrado, o card continua visível
+                    card.style.display = "";
+                } else {
+                    // Se não for encontrado, o card é escondido
+                    card.style.display = "none";
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>

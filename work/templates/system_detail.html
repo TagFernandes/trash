@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- O título da página é dinâmico, baseado no sistema selecionado -->
+    <title>Detalhes de {{ system_name }}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex items-center justify-center min-h-screen p-6">
+
+    <!-- Card com as informações do sistema -->
+    <div class="bg-gray-800/50 border border-gray-700 rounded-2xl shadow-2xl p-8 max-w-2xl w-full">
+        <!-- Cabeçalho do Card -->
+        <div class="border-b border-gray-700 pb-4 mb-6">
+            <h1 class="text-3xl font-bold text-white">{{ system.nome_completo }}</h1>
+            <p class="text-lg text-blue-400 font-medium">{{ system_name }}</p>
+        </div>
+
+        <!-- Corpo do Card com os detalhes -->
+        <div class="space-y-4">
+            
+            <!-- Template para status booleanos sempre visíveis -->
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Visível no NOC</span>
+                {% if system.visivel_noc %}
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-green-500/20 text-green-400">Sim</span>
+                {% else %}
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-red-500/20 text-red-400">Não</span>
+                {% endif %}
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Permite Abrir Incidente</span>
+                {% if system.abrir_incidente %}
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-green-500/20 text-green-400">Sim</span>
+                {% else %}
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-red-500/20 text-red-400">Não</span>
+                {% endif %}
+            </div>
+
+            <!-- Bloco de informações exibido apenas se 'abrir_incidente' for verdadeiro -->
+            {% if system.abrir_incidente %}
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Empresa</span>
+                <span class="font-semibold text-white text-right">{{ system.empresa }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Grupo de Suporte</span>
+                <span class="font-semibold text-white text-right">{{ system.grupo }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Fila</span>
+                <span class="font-semibold text-white text-right">{{ system.fila }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Horário de Funcionamento</span>
+                <span class="font-semibold text-white text-right">{{ system.horarios_funcionamento_sistema.inicio }} - {{ system.horarios_funcionamento_sistema.fim }}</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                <span class="text-gray-400">Dias de Funcionamento</span>
+                <div class="flex items-center justify-end space-x-1.5">
+                    <!-- Domingo -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.domingo %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">D</span>
+                    <!-- Segunda -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.segunda %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">S</span>
+                    <!-- Terça -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.terca %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">T</span>
+                    <!-- Quarta -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.quarta %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">Q</span>
+                    <!-- Quinta -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.quinta %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">Q</span>
+                    <!-- Sexta -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.sexta %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">S</span>
+                    <!-- Sábado -->
+                    <span class="w-7 h-7 flex items-center justify-center rounded-full font-bold text-xs transition-all {% if system.dias_funcionamento_sistema.sabado %}bg-green-500 text-white shadow-lg{% else %}bg-gray-700 text-gray-500{% endif %}">S</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Rodapé com o botão de voltar -->
+        <div class="mt-8 pt-6 border-t border-gray-700 text-center">
+            <a href="{{ url_for('index') }}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-all">
+                &larr; Voltar para a Home
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>
+
