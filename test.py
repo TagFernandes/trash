@@ -158,6 +158,7 @@ def format_expiry_brasil(
 
 while True:
     print("Verificando os certificados com certbot...")
+    logger.info("Verificando os certificados com certbot...")
 
     try:
         # O comando é executado sem 'sudo' porque o script já terá privilégios de root
@@ -169,25 +170,30 @@ while True:
         )
         print("\n--- Certificados Encontrados ---")
         print(resultado.stdout)
-        logger.info(f"{resultado.stdout}")
 
         #Parsing
         certs = parse_certbot_certificates(resultado.stdout)
         print("\n--- Expiração por Certificado ---")
         print(format_resume(certs))
-        print("-------------")
-        print(certs)
         print("-----------")
         lista_certificados = format_expiry_brasil(certs)
+        print(lista_certificados)
+        print("\n-----------Logs a serem enviados----------")
+        logger.info(f"{resultado.stdout}")
+        for i in lista_certificados:
+            print(f"{i}")
+            logger.info(f"{i}")
 
 
         # Exemplo: dicionário simples {nome: data_iso}
         expiracoes_iso = {c['name']: c['expiry'].isoformat() for c in certs}
 
-        # Exemplo: filtrar os que vencem em <= 30 dias
-        quase_vencendo = expiring_within(certs, days=30)
+        # Exemplo: filtrar os que vencem em <= filtro_dias dias
+        filtro_dias=30
+        quase_vencendo = expiring_within(certs, days=filtro_dias)
         if quase_vencendo:
-            print("\nATENÇÃO: Certificados próximos do vencimento (<= 30 dias):")
+            print(f"\nATENÇÃO: Certificados próximos do vencimento (<= {filtro_dias} dias):")
+            logger.warning(f"ATENÇÃO: Certificados próximos do vencimento (<= {filtro_dias} dias):")
 
 
     except FileNotFoundError:
