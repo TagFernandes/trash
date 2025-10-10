@@ -1,0 +1,146 @@
+import subprocess
+import logging
+from loki_logger_handler.loki_logger_handler import LokiLoggerHandler
+import time
+
+import re
+from datetime import datetime, timezone
+from typing import List, Dict, Any, Optional
+
+#Log
+handler = LokiLoggerHandler(
+    url="http://localhost:3100/loki/api/v1/push",
+    labels={"application": "Certificados", "environment": "production"},
+)
+logger = logging.getLogger("UnBot-Server")
+logger.setLevel(logging.INFO)
+logger.addHandler(handler)
+
+
+
+# Regex para capturar as linhas relevantes do output do certbot
+_CERT_NAME_RE = re.compile(r'^\s*Certificate Name:\s*(?P<name>.+?)\s*$')
+_EXPIRY_RE = re.compile(
+    r'^\s*Expiry Date:\s*(?P<ts>\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))'
+)
+
+def parse_certbot_certificates(stdout: str) -> List[Dict[str, Any]]:
+    """
+    Recebe o stdout (string) do comando `certbot certificates` e retorna uma lista de
+    dicionários com:
+      - 'name' (str): nome do certificado
+      - 'expiry' (datetime): data de expiração c/ timezone
+      - 'days_left' (int): dias restantes até a expiração (base UTC)
+
+    Ex.: [{ 'name': 'api.unbot.com.br', 'expiry': datetime(..., tzinfo=UTC), 'days_left': 76 }, ...]
+    """
+    certs: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+
+    for line in stdout.splitlines():
+        m_name = _CERT_NAME_RE.match(line)
+        if m_name:
+            # Salva o bloco anterior (se houver)
+            if current:
+                certs.append(current)
+            current = {
+                'name': m_name.group('name').strip(),
+                'expiry': None,
+                'days_left': None,
+            }
+            continue
+
+        m_exp = _EXPIRY_RE.match(line)
+        if m_exp and current is not None:
+            ts = m_exp.group('ts').replace('Z', '+00:00')  # Normaliza 'Z' para +00:00
+            try:
+                expiry = datetime.fromisoformat(ts)
+            except ValueError:
+                # Fallback (raro): tenta sem fuso e assume UTC
+                expiry = datetime.strptime(ts.split('+')[0], '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+
+            current['expiry'] = expiry
+            now = datetime.now(timezone.utc)
+            current['days_left'] = (expiry - now).days
+
+    # Adiciona o último certificado processado
+    if current:
+        certs.append(current)
+
+    # Filtra qualquer item sem 'Expiry Date'
+    return [c for c in certs if c.get('expiry') is not None]
+
+
+def format_resume(certs: List[Dict[str, Any]]) -> str:
+    """
+    Gera um resumo legível das datas de expiração para log/print.
+    """
+    lines = []
+    for c in certs:
+        expiry_utc = c['expiry'].astimezone(timezone.utc)
+        lines.append(
+            f"{c['name']}: expira em {expiry_utc.strftime('%Y-%m-%d %H:%M:%S %Z')} "
+            f"({c['days_left']} dias restantes)"
+        )
+    return "\n".join(lines)
+
+
+def expiring_within(certs: List[Dict[str, Any]], days: int = 30) -> List[Dict[str, Any]]:
+    """
+    Retorna apenas os certificados que vencem em 'days' dias ou menos.
+    """
+    return [c for c in certs if c.get('days_left') is not None and c['days_left'] <= days]
+
+
+
+
+
+
+while True:
+    print("Verificando os certificados com certbot...")
+
+    try:
+        # O comando é executado sem 'sudo' porque o script já terá privilégios de root
+        resultado = subprocess.run(
+            ['certbot', 'certificates'],
+            capture_output=True,
+            text=True,
+            check=True  # Lança uma exceção se o comando falhar
+        )
+        print("\n--- Certificados Encontrados ---")
+        print(resultado.stdout)
+        logger.info(f"{resultado.stdout}")
+
+        #Parsing
+        certs = parse_certbot_certificates(resultado.stdout)
+        print("\n--- Expiração por Certificado ---")
+        print(format_resume(certs))
+
+        # Exemplo: dicionário simples {nome: data_iso}
+        expiracoes_iso = {c['name']: c['expiry'].isoformat() for c in certs}
+
+        # Exemplo: filtrar os que vencem em <= 30 dias
+        quase_vencendo = expiring_within(certs, days=30)
+        if quase_vencendo:
+            print("\nATENÇÃO: Certificados próximos do vencimento (<= 30 dias):")
+
+
+    except FileNotFoundError:
+        print("\nERRO: O comando 'certbot' não foi encontrado.")
+        print("Verifique se o Certbot está instalado e no PATH do sistema.")
+        logger.error("Certbot não encontrado no sistema. Verifique se o Cetrbot está instalado e no PATH do sistema.")
+
+    except subprocess.CalledProcessError as e:
+        print("\nERRO: O comando certbot falhou.")
+        print(f"Código de retorno: {e.returncode}")
+        print(f"Saída de erro (stderr):\n{e.stderr}")
+        logger.error(f"Erro ao executar certbot. Código de retorno: {e.returncode}, Erro: {e.stderr}")
+
+    time.sleep(7200)
+
+
+#Rodar com:
+    #Criar ambiente virtuial e isntalar dependencias
+    #Ativar o ambiente virtual
+    #which python3
+    #sudo <caminho python> certificados.py
