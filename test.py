@@ -4,7 +4,7 @@ from loki_logger_handler.loki_logger_handler import LokiLoggerHandler
 import time
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Optional
 
 #Log
@@ -95,6 +95,66 @@ def expiring_within(certs: List[Dict[str, Any]], days: int = 30) -> List[Dict[st
 
 
 
+_MESES_PT = {
+    1: "janeiro", 2: "fevereiro", 3: "março", 4: "abril",
+    5: "maio", 6: "junho", 7: "julho", 8: "agosto",
+    9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro"
+}
+
+def format_expiry_brasil(
+    cert_list: List[Dict[str, Any]],
+    tz_name: str = "America/Sao_Paulo"
+) -> List[Dict[str, Any]]:
+    """
+    Recebe uma lista de dicionários com 'expiry' como datetime (tipicamente em UTC)
+    e retorna nova lista com o mesmo conteúdo, exceto que 'expiry' é substituído por
+    string no formato: 'dia/mes(extenso)/ano - HH:MM (Brasil)', convertida para o fuso
+    'America/Sao_Paulo' (por padrão).
+
+    Se 'expiry' não tiver tzinfo, assume UTC antes da conversão.
+    """
+
+    # Tenta usar zoneinfo (Python 3.9+). Se não houver, usa offset fixo -03:00.
+    try:
+        from zoneinfo import ZoneInfo
+        tz_br = ZoneInfo(tz_name)
+    except Exception:
+        # Fallback: Brasil (horário de Brasília) UTC-03:00 (sem horário de verão desde 2019)
+        tz_br = timezone(timedelta(hours=-3))
+
+    nova_lista: List[Dict[str, Any]] = []
+
+    for cert in cert_list:
+        dt = cert.get('expiry')
+        if not isinstance(dt, datetime):
+            raise TypeError("O campo 'expiry' deve ser um datetime em cada item da lista.")
+
+        # Assume UTC se vier 'naive'
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+
+        # Converte para o fuso do Brasil
+        dt_br = dt.astimezone(tz_br)
+
+        # Monta a string no formato solicitado
+        dia = dt_br.day                     # sem zero à esquerda
+        mes_nome = _MESES_PT[dt_br.month]   # por extenso, minúsculo
+        ano = dt_br.year
+        hora = dt_br.hour
+        minuto = dt_br.minute
+        expiry_str = f"{dia}/{mes_nome}/{ano} - {hora:02d}:{minuto:02d} (Brasil)"
+
+        # Copia o dict e substitui apenas o campo 'expiry'
+        novo_cert = {**cert, 'expiry': expiry_str}
+        nova_lista.append(novo_cert)
+
+    return nova_lista
+
+
+
+
+
+
 
 while True:
     print("Verificando os certificados com certbot...")
@@ -115,6 +175,11 @@ while True:
         certs = parse_certbot_certificates(resultado.stdout)
         print("\n--- Expiração por Certificado ---")
         print(format_resume(certs))
+        print("-------------")
+        print(certs)
+        print("-----------")
+        lista_certificados = format_expiry_brasil(certs)
+
 
         # Exemplo: dicionário simples {nome: data_iso}
         expiracoes_iso = {c['name']: c['expiry'].isoformat() for c in certs}
